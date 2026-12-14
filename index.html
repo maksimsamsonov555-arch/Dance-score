@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оценки танцев с собаками</title>
+<style>
+:root { --brown:#8b5e34; --brown-dark:#6f4a28; --beige:#f4ede1; }
+* { box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--beige);
+  color: #3a2e22;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 18px 60px;
+}
+h1 { font-size: 26px; margin: 0 0 22px; color: var(--brown-dark); }
+h2 { font-size: 22px; margin: 6px 0 18px; color: var(--brown-dark); }
+h3 { font-size: 19px; margin: 4px 0 14px; color: var(--brown-dark); }
+
+/* капсульные коричневые кнопки */
+.capsule {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--brown);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 22px;
+  font-size: 16px;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.capsule:hover { background: var(--brown-dark); }
+.capsule.active { background: var(--brown-dark); }
+.capsule .score { opacity: .85; font-weight: 400; }
+
+/* ряд с пунктом и кнопкой "+" */
+.row { display: flex; align-items: center; gap: 10px; }
+.row .capsule { flex: 1; margin: 8px 0; }
+.plus {
+  background: #fff;
+  color: var(--brown);
+  border: 2px solid var(--brown);
+  border-radius: 50%;
+  width: 42px; height: 42px;
+  font-size: 24px; line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+.plus:hover { background: var(--brown); color: #fff; }
+
+.column > * { margin: 6px 0; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { margin: 0; }
+.avg { color: #6b5844; margin: 4px 0 10px; }
+.back { margin-top: 22px; }
+.back button {
+  background: none; border: none; color: var(--brown);
+  font-size: 15px; cursor: pointer; padding: 6px 0;
+}
+.judge-list li { padding: 9px 4px; border-bottom: 1px solid #e2d6c2; font-size: 16px; }
+.del {
+  background: none; border: none; color: #b0472f;
+  font-size: 14px; cursor: pointer; padding: 8px 4px;
+}
+.del:hover { text-decoration: underline; }
+.toolbar { margin-top: 30px; border-top: 1px solid #e2d6c2; padding-top: 18px; }
+.toolbar .add {
+  background: var(--brown); color: #fff; border: none; border-radius: 999px;
+  padding: 12px 24px; font-size: 16px; cursor: pointer;
+}
+.toolbar .add:hover { background: var(--brown-dark); }
+
+/* форма */
+#form {
+  display: none;
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  margin: 14px 0;
+  box-shadow: 0 2px 12px rgba(90,60,30,.15);
+}
+#form label { display: block; margin: 10px 0 4px; font-size: 14px; color: #6b5844; }
+#form input, #form select {
+  width: 100%; padding: 9px; border: 1px solid #cbb79a;
+  border-radius: 8px; font-size: 15px; background: #fff;
+}
+.jrow { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.jrow input.f-j { flex: 2; }
+.jrow input.f-s { flex: 1; }
+.jrow button {
+  background: none; border: none; color: #b0472f; font-size: 20px;
+  cursor: pointer; flex: none;
+}
+.form-btns { display: flex; gap: 8px; margin-top: 14px; }
+.form-btns button {
+  flex: 1; border: none; border-radius: 999px; padding: 11px;
+  font-size: 15px; cursor: pointer;
+}
+.form-btns .save { background: var(--brown); color: #fff; }
+.form-btns .cancel { background: #e6dcc9; color: #3a2e22; }
+.err { color: #b0472f; font-size: 14px; min-height: 18px; margin-top: 8px; }
+
+.btn { background: var(--brown); color:#fff; border:none; border-radius:999px; padding:8px 16px; cursor:pointer; font-size:14px; }
+.btn:hover { background: var(--brown-dark); }
+#login { display:none; margin: 0 0 14px; }
+#login input { padding:8px; border:1px solid #cbb79a; border-radius:8px; font-size:14px; margin:2px 4px 2px 0; }
+body:not(.admin) .admin-only { display:none !important; }
+</style>
+</head>
+<body>
+<h1>Оценки танцев с собаками</h1>
+
+<div id="authbar" class="avg"></div>
+<div id="login">
+  <input id="l-email" type="email" placeholder="email">
+  <input id="l-pass" type="password" placeholder="пароль">
+  <button id="l-go" class="btn" type="button">Войти</button>
+  <div class="err" id="l-msg"></div>
+</div>
+
+<div id="dogs" class="column"></div>
+<hr>
+<div id="app"></div>
+
+<div class="toolbar">
+  <button class="add admin-only" id="addBtn">➕ Добавить выступление</button>
+</div>
+
+<div id="judgePanel" style="display:none">
+  <h3>Судьи</h3>
+  <div class="jrow">
+    <input id="jp-last" placeholder="Фамилия">
+    <input id="jp-init" placeholder="И.О.">
+    <button type="button" id="jp-add" class="plus" title="добавить судью">+</button>
+  </div>
+  <ul class="judge-list" id="jp-list"></ul>
+  <div class="err" id="jp-msg"></div>
+  <button class="cancel" id="jp-close" type="button" style="border:1px solid #cbb79a;background:#fff;border-radius:999px;padding:10px 18px;cursor:pointer">Закрыть</button>
+</div>
+
+<div id="form">
+  <h3>Новое выступление</h3>
+  <label>Собака</label>
+  <select id="f-dog"></select>
+  <label>Класс</label>
+  <input id="f-class" list="classList" placeholder="напр. Прогресс">
+  <datalist id="classList"></datalist>
+  <label>Дата</label>
+  <input id="f-date" type="date">
+  <label>Судьи (оценка каждого судьи — от 0 до 30)</label>
+  <div id="f-judges"></div>
+  <button class="plus" id="f-addJudge" type="button" title="добавить судью">+</button>
+  <div class="form-btns">
+    <button class="save" id="f-save" type="button">Сохранить</button>
+    <button class="cancel" id="f-cancel" type="button">Отмена</button>
+  </div>
+  <div class="err" id="f-msg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const DOGS = ['Гарольд', 'Компот', 'Бинго'];
+const KEY = 'dd_data_v1';
+const JKEY = 'dd_judges_v1';
+const MAX_TOTAL = 30; // максимальная оценка одного судьи
+const CFG = window.SUPABASE || {};
+const sb = (CFG.url && CFG.key && window.supabase) ? supabase.createClient(CFG.url, CFG.key) : null;
+
+function readCache(k) { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch { return []; } }
+let data = readCache(KEY);      // кэш для мгновенного показа; источник правды — Supabase
+let judges = readCache(JKEY);
+let session = null;
+let netError = false;
+let state = {dog:null, view:null, sel:null};
+
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+function saveJudges() { localStorage.setItem(JKEY, JSON.stringify(judges)); }
+
+// --- Supabase: чтение, вход ---
+async function pull() {
+  const [p, j] = await Promise.all([
+    sb.from('performances').select('*').order('date', {ascending:false}),
+    sb.from('judges').select('name')
+  ]);
+  if (p.error || j.error) { netError = true; renderAuth(); return; }
+  netError = false;
+  data = p.data.map(r=>({uid:r.id, dog:r.dog, class:r.class, date:r.date, scores:r.scores}));
+  judges = j.data.map(r=>r.name);
+  save(); saveJudges();
+  render();
+}
+
+function renderAuth() {
+  document.body.classList.toggle('admin', !!session);
+  const bar = document.getElementById('authbar');
+  if (!sb) { bar.textContent = 'Сервер не настроен — данные сохраняются только в этом браузере'; return; }
+  bar.innerHTML = session
+    ? `Вы вошли: ${esc(session.user.email)} <button class="btn" id="logout">Выйти</button>`
+    : '<button class="btn" id="loginBtn">Войти для редактирования</button>';
+  if (netError) bar.textContent += ' · нет связи, показаны сохранённые данные';
+}
+
+document.getElementById('authbar').addEventListener('click', async e => {
+  if (e.target.id === 'loginBtn') { document.getElementById('login').style.display = 'block'; document.getElementById('l-email').focus(); }
+  if (e.target.id === 'logout') { await sb.auth.signOut(); document.getElementById('login').style.display = 'none'; }
+});
+
+document.getElementById('l-go').addEventListener('click', async () => {
+  const msg = document.getElementById('l-msg'); msg.textContent = '';
+  const { error } = await sb.auth.signInWithPassword({
+    email: document.getElementById('l-email').value.trim(),
+    password: document.getElementById('l-pass').value
+  });
+  if (error) { msg.textContent = 'Неверный email или пароль'; return; }
+  document.getElementById('l-pass').value = '';
+  document.getElementById('login').style.display = 'none';
+});
+// все известные судьи: пресеты + встречавшиеся в данных
+function allJudgeNames() {
+  const set = new Set(judges);
+  data.forEach(p=>p.scores.forEach(s=>set.add(s.judge)));
+  return [...set].sort((a,b)=>a.localeCompare(b,'ru'));
+}
+
+// --- панель судей (плюсик у кнопки "Судья") ---
+function renderJudgePanel() {
+  document.getElementById('jp-list').innerHTML = allJudgeNames().map(j=>
+    `<li>${esc(j)} ${judges.includes(j) ? `<button class="del" data-delJudge="${esc(j)}">удалить</button>` : ''}</li>`).join('')
+    || '<li><small>Пока нет судей — добавьте первого</small></li>';
+}
+function toggleJudgePanel(show) {
+  const p = document.getElementById('judgePanel');
+  p.style.display = show ? 'block' : 'none';
+  if (show) renderJudgePanel();
+}
+document.getElementById('jp-add').addEventListener('click', async () => {
+  const last = document.getElementById('jp-last').value.trim();
+  const init = document.getElementById('jp-init').value.trim();
+  const msg = document.getElementById('jp-msg'); msg.textContent = '';
+  if (!last) { msg.textContent = 'Введите фамилию'; return; }
+  const name = init ? `${last} ${init}` : last;
+  if (allJudgeNames().includes(name)) { msg.textContent = 'Такой судья уже есть'; return; }
+  if (sb) {
+    const { error } = await sb.from('judges').insert({name});
+    if (error) { msg.textContent = 'Не удалось сохранить: ' + error.message; return; }
+  }
+  judges.push(name); saveJudges();
+  document.getElementById('jp-last').value = '';
+  document.getElementById('jp-init').value = '';
+  renderJudgePanel(); render();
+});
+document.getElementById('jp-close').addEventListener('click', ()=>toggleJudgePanel(false));
+document.getElementById('jp-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-delJudge]');
+  if (!b) return;
+  const j = b.dataset.delJudge;
+  if (!confirm(`Удалить судью «${j}»? Оценки в уже добавленных выступлениях останутся.`)) return;
+  if (sb) {
+    const { error } = await sb.from('judges').delete().eq('name', j);
+    if (error) { alert('Не удалось удалить: ' + error.message); return; }
+  }
+  judges = judges.filter(x=>x!==j); saveJudges();
+  renderJudgePanel(); render();
+});
+function avg(a) { return a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0; }
+function fmt(n) { return n.toFixed(2); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function perfTotal(p) { return avg(p.scores.map(x=>x.score)); }
+function fmtDate(iso) { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y.slice(2)}`; }
+function back(label) { return `<div class="back"><button data-back="1">← ${label}</button></div>`; }
+function dogPerfs() { return data.filter(p=>p.dog===state.dog); }
+function capsule(text, score, attrs, active) {
+  return `<button class="capsule ${active?'active':''}" ${attrs}>${esc(text)}${score!==null&&score!==undefined?` <span class="score">· ${fmt(score)}</span>`:''}</button>`;
+}
+function rowPlus(text, score, itemAttrs, addAttrs, active) {
+  return `<div class="row">${capsule(text, score, itemAttrs, active)}<button class="plus" ${addAttrs} title="добавить">+</button></div>`;
+}
+
+// --- собаки в столбик (средний балл) ---
+function renderDogs() {
+  document.getElementById('dogs').innerHTML = DOGS.map(d => {
+    const mine = data.filter(p=>p.dog===d);
+    return capsule(d, mine.length ? avg(mine.map(perfTotal)) : null, `data-dog="${d}"`, state.dog===d);
+  }).join('');
+}
+
+// --- Дата: даты -> классы -> оценки судей (карточка результата) ---
+function viewDate() {
+  const list = dogPerfs();
+  if (state.sel.cls && state.sel.date) {
+    const p = list.find(x=>x.date===state.sel.date && x.class===state.sel.cls);
+    if (p) return resultCard(p, 'к датам');
+  }
+  if (state.sel.date) {
+    const day = list.filter(p=>p.date===state.sel.date);
+    return `<h3>${fmtDate(state.sel.date)}</h3><div class="column">` +
+      day.map(p=>rowPlus(p.class, perfTotal(p), `data-cls="${esc(p.class)}"`, `data-add="1" data-pref-class="${esc(p.class)}" data-pref-date="${p.date}"`, state.sel.cls===p.class)).join('') +
+      `</div>${back('к датам')}`;
+  }
+  const dates = [...new Set(list.map(p=>p.date))].sort().reverse();
+  return `<h2>${state.dog} — по датам</h2><div class="column">` +
+    dates.map(d=>{
+      const day = list.filter(p=>p.date===d);
+      return rowPlus(fmtDate(d), null, `data-date="${d}"`, `data-add="1" data-pref-date="${d}"`, state.sel.date===d);
+    }).join('') + `</div>`;
+}
+
+// --- Класс: классы (средний) -> даты (балл) -> оценки судей ---
+function viewClass() {
+  const list = dogPerfs();
+  if (state.sel.cls && state.sel.date) {
+    const p = list.find(x=>x.date===state.sel.date && x.class===state.sel.cls);
+    if (p) return resultCard(p, 'к датам класса');
+  }
+  if (state.sel.cls) {
+    const inCls = list.filter(p=>p.class===state.sel.cls).sort((a,b)=>b.date.localeCompare(a.date));
+    return `<h3>${esc(state.sel.cls)}</h3>
+      <p class="avg">Средний балл за класс: <b>${fmt(avg(inCls.map(perfTotal)))}</b></p>
+      <div class="column">` +
+      inCls.map(p=>rowPlus(fmtDate(p.date), perfTotal(p), `data-date="${p.date}"`, `data-add="1" data-pref-class="${esc(p.class)}" data-pref-date="${p.date}"`, state.sel.date===p.date)).join('') +
+      `</div>${back('к классам')}`;
+  }
+  const classes = [...new Set(list.map(p=>p.class))];
+  return `<h2>${state.dog} — по классам</h2><div class="column">` +
+    classes.map(c=>{
+      const inCls = list.filter(p=>p.class===c);
+      return rowPlus(c, avg(inCls.map(perfTotal)), `data-cls="${esc(c)}"`, `data-add="1" data-pref-class="${esc(c)}"`, state.sel.cls===c);
+    }).join('') + `</div>`;
+}
+
+// --- Судья: судьи (средний) -> даты + класс + балл ---
+function viewJudge() {
+  const list = dogPerfs();
+  const all = [];
+  list.forEach(p=>p.scores.forEach(s=>all.push({judge:s.judge, score:s.score, class:p.class, date:p.date, uid:p.uid})));
+  if (state.sel.judge) {
+    const mine = all.filter(s=>s.judge===state.sel.judge).sort((a,b)=>b.date.localeCompare(a.date));
+    return `<h3>${esc(state.sel.judge)}</h3>
+      <p class="avg">Средний балл: <b>${fmt(avg(mine.map(s=>s.score)))}</b></p>
+      <ul class="judge-list">` + mine.map(s=>`<li><span>${fmtDate(s.date)} — ${esc(s.class)}: <b>${fmt(s.score)}</b></span> <button class="del admin-only" data-del="${s.uid}">удалить результат</button></li>`).join('') +
+      `</ul>${back('к судьям')}`;
+  }
+  const judges = [...new Set(all.map(s=>s.judge))];
+  return `<h2>${state.dog} — по судьям</h2><div class="column">` +
+    judges.map(j=>{
+      const mine = all.filter(s=>s.judge===j);
+      return capsule(j, avg(mine.map(s=>s.score)), `data-judge="${esc(j)}"`, state.sel.judge===j);
+    }).join('') + `</div>`;
+}
+
+// --- карточка одного результата с удалением ---
+function resultCard(p, backLabel) {
+  return `<h3>${fmtDate(p.date)} — ${esc(p.class)}</h3>
+    <p class="avg">Балл (среднее по судьям): <b>${fmt(perfTotal(p))}</b></p>
+    <ul class="judge-list">` +
+    p.scores.map(s=>`<li>${esc(s.judge)} — <b>${fmt(s.score)}</b></li>`).join('') +
+    `</ul>
+    <button class="del admin-only" data-del="${p.uid}">🗑 удалить результат</button>
+    ${back(backLabel)}`;
+}
+
+async function deleteResult(uid) {
+  const p = data.find(x=>String(x.uid)===uid);
+  if (!p) return;
+  if (!confirm(`Удалить результат ${fmtDate(p.date)} — ${p.class}?`)) return;
+  if (sb) {
+    const { error } = await sb.from('performances').delete().eq('id', uid);
+    if (error) { alert('Не удалось удалить: ' + error.message); return; }
+  }
+  data = data.filter(x=>String(x.uid)!==uid);
+  save();
+  state.sel = {};
+  render();
+}
+
+function render() {
+  renderDogs();
+  const app = document.getElementById('app');
+  if (!state.dog) { app.innerHTML = '<p>Выберите собаку.</p>'; return; }
+  if (!state.view) {
+    app.innerHTML = `<h2>${state.dog}</h2><div class="column">` +
+      `<button class="capsule" data-view="date">Дата</button>` +
+      `<button class="capsule" data-view="class">Класс</button>` +
+      `<div class="row"><button class="capsule" data-view="judge">Судья</button><button class="plus admin-only" data-jpanel="1" title="список судей">+</button></div></div>`;
+    return;
+  }
+  app.innerHTML = state.view==='date' ? viewDate()
+                : state.view==='class' ? viewClass() : viewJudge();
+}
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { deleteResult(del.dataset.del); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.jpanel) { toggleJudgePanel(true); return; }
+  if (d.add) { openForm({cls:d.prefClass, date:d.prefDate}); }
+  else if (d.view) { state.view = d.view; state.sel = {}; }
+  else if (d.dog) { state = {dog:d.dog, view:null, sel:{}}; }
+  else if (d.date) { state.sel.date = d.date; }
+  else if (d.cls) { state.sel.cls = d.cls; }
+  else if (d.judge) { state.sel.judge = d.judge; }
+  else if (d.back) {
+    if (state.sel.judge) state.sel = {};
+    else if (state.sel.cls && state.view==='date') state.sel = {date:state.sel.date};
+    else if (state.sel.date && state.view==='class') state.sel = {cls:state.sel.cls};
+    else state.sel = {};
+  }
+  render();
+});
+
+// --- форма добавления ---
+function judgeRow(j='', s='') {
+  const div = document.createElement('div');
+  div.className = 'jrow';
+  const opts = allJudgeNames();
+  const sel = `<select class="f-j"><option value="">— выбери судью —</option>${
+    opts.map(x=>`<option ${x===j?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  div.innerHTML = `${sel}
+    <input class="f-s" type="text" inputmode="decimal" value="${esc(String(s))}" placeholder="0-30">
+    <button type="button" data-del-judge="1" title="убрать судью">✕</button>`;
+  return div;
+}
+
+function addJudgeRow(j='', s='') {
+  const box = document.getElementById('f-judges');
+  box.appendChild(judgeRow(j, s));
+  if (j) box.lastElementChild.querySelector('.f-j').value = j;
+  box.lastElementChild.querySelector('.f-j').focus();
+}
+
+function openForm(pref={}) {
+  document.getElementById('form').style.display = 'block';
+  document.getElementById('f-msg').textContent = '';
+  document.getElementById('f-dog').innerHTML = DOGS.map(d=>`<option>${d}</option>`).join('');
+  document.getElementById('f-dog').value = state.dog || DOGS[0];
+  document.getElementById('classList').innerHTML =
+    [...new Set(data.map(p=>p.class))].map(c=>`<option value="${esc(c)}">`).join('');
+  document.getElementById('f-class').value = pref.cls || '';
+  document.getElementById('f-date').value = pref.date || '';
+  const jbox = document.getElementById('f-judges');
+  jbox.innerHTML = '';
+  jbox.appendChild(judgeRow());
+  document.getElementById('form').scrollIntoView({behavior:'smooth'});
+}
+
+function closeForm() { document.getElementById('form').style.display = 'none'; }
+
+async function saveForm() {
+  const dog = document.getElementById('f-dog').value;
+  const cls = document.getElementById('f-class').value.trim();
+  const date = document.getElementById('f-date').value;
+  const msg = document.getElementById('f-msg');
+  if (!cls || !date) { msg.textContent = 'Заполните класс и дату'; return; }
+  const scores = [];
+  for (const r of document.querySelectorAll('.jrow')) {
+    const j = r.querySelector('.f-j').value.trim();
+    const s = parseFloat(r.querySelector('.f-s').value.replace(',', '.'));
+    if (!j || isNaN(s)) { msg.textContent = 'У каждой оценки нужны имя судьи и балл'; return; }
+    if (s < 0 || s > MAX_TOTAL) { msg.textContent = `Оценка «${j}» = ${s}: должно быть от 0 до ${MAX_TOTAL}`; return; }
+    scores.push({judge:j, score:s});
+  }
+  if (!scores.length) { msg.textContent = 'Добавьте хотя бы одного судью'; return; }
+  // shortcut: без сети запись не сохраняется локально (только ошибка); при необходимости офлайна добавить очередь синхронизации
+  let uid = Date.now() + Math.random();
+  if (sb) {
+    const { data: row, error } = await sb.from('performances').insert({dog, class:cls, date, scores}).select().single();
+    if (error) { msg.textContent = 'Не удалось сохранить: ' + error.message; return; }
+    uid = row.id;
+  }
+  data.push({uid, dog, class:cls, date, scores});
+  save();
+  closeForm();
+  render();
+}
+
+document.getElementById('addBtn').addEventListener('click', ()=>openForm({}));
+document.getElementById('f-save').addEventListener('click', saveForm);
+document.getElementById('f-cancel').addEventListener('click', closeForm);
+document.getElementById('f-addJudge').addEventListener('click', ()=>addJudgeRow());
+document.getElementById('f-judges').addEventListener('click', e => {
+  const b = e.target.closest('[data-del-judge]');
+  if (b) b.parentElement.remove();
+});
+
+console.assert(avg([8,9,10]) === 9, 'avg broken');
+console.assert(fmtDate('2025-12-12') === '12.12.25', 'fmtDate broken');
+console.assert(perfTotal({scores:[{score:20},{score:30}]}) === 25, 'perfTotal broken');
+
+render();
+renderAuth();
+if (sb) {
+  sb.auth.onAuthStateChange((_e, s) => { session = s; renderAuth(); render(); });
+  pull();
+}
+</script>
+</body>
+</html>
