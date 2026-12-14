@@ -139,6 +139,7 @@ li { margin: 0; }
   <input id="f-date" type="date">
   <label>Судьи (оценка каждого судьи — от 0 до 30)</label>
   <div id="f-judges"></div>
+  <datalist id="judgeList"></datalist>
   <button class="plus" id="f-addJudge" type="button" title="добавить судью">+</button>
   <div class="form-btns">
     <button class="save" id="f-save" type="button">Сохранить</button>
@@ -377,13 +378,15 @@ document.addEventListener('click', e => {
 function judgeRow(j='', s='') {
   const div = document.createElement('div');
   div.className = 'jrow';
-  const opts = allJudgeNames();
-  const sel = `<select class="f-j"><option value="">— выбери судью —</option>${
-    opts.map(x=>`<option ${x===j?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
-  div.innerHTML = `${sel}
+  div.innerHTML = `<input class="f-j" list="judgeList" value="${esc(j)}" placeholder="Фамилия судьи">
     <input class="f-s" type="text" inputmode="decimal" value="${esc(String(s))}" placeholder="0-30">
     <button type="button" data-del-judge="1" title="убрать судью">✕</button>`;
   return div;
+}
+
+function fillJudgeList() {
+  document.getElementById('judgeList').innerHTML =
+    allJudgeNames().map(j=>`<option value="${esc(j)}">`).join('');
 }
 
 function addJudgeRow(j='', s='') {
@@ -402,6 +405,7 @@ function openForm(pref={}) {
     [...new Set(data.map(p=>p.class))].map(c=>`<option value="${esc(c)}">`).join('');
   document.getElementById('f-class').value = pref.cls || '';
   document.getElementById('f-date').value = pref.date || '';
+  fillJudgeList();
   const jbox = document.getElementById('f-judges');
   jbox.innerHTML = '';
   jbox.appendChild(judgeRow());
