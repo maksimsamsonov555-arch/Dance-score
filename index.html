@@ -417,7 +417,7 @@ async function saveForm() {
   const msg = document.getElementById('f-msg');
   if (!cls || !date) { msg.textContent = 'Заполните класс и дату'; return; }
   const scores = [];
-  for (const r of document.querySelectorAll('.jrow')) {
+  for (const r of document.querySelectorAll('#f-judges .jrow')) {
     const j = r.querySelector('.f-j').value.trim();
     const s = parseFloat(r.querySelector('.f-s').value.replace(',', '.'));
     if (!j || isNaN(s)) { msg.textContent = 'У каждой оценки нужны имя судьи и балл'; return; }
