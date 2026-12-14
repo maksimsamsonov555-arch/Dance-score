@@ -103,31 +103,17 @@ li { margin: 0; }
 .form-btns .save { background: var(--brown); color: #fff; }
 .form-btns .cancel { background: #e6dcc9; color: #3a2e22; }
 .err { color: #b0472f; font-size: 14px; min-height: 18px; margin-top: 8px; }
-
-.btn { background: var(--brown); color:#fff; border:none; border-radius:999px; padding:8px 16px; cursor:pointer; font-size:14px; }
-.btn:hover { background: var(--brown-dark); }
-#login { display:none; margin: 0 0 14px; }
-#login input { padding:8px; border:1px solid #cbb79a; border-radius:8px; font-size:14px; margin:2px 4px 2px 0; }
-body:not(.admin) .admin-only { display:none !important; }
 </style>
 </head>
 <body>
 <h1>Оценки танцев с собаками</h1>
-
-<div id="authbar" class="avg"></div>
-<div id="login">
-  <input id="l-email" type="email" placeholder="email">
-  <input id="l-pass" type="password" placeholder="пароль">
-  <button id="l-go" class="btn" type="button">Войти</button>
-  <div class="err" id="l-msg"></div>
-</div>
 
 <div id="dogs" class="column"></div>
 <hr>
 <div id="app"></div>
 
 <div class="toolbar">
-  <button class="add admin-only" id="addBtn">➕ Добавить выступление</button>
+  <button class="add" id="addBtn">➕ Добавить выступление</button>
 </div>
 
 <div id="judgePanel" style="display:none">
@@ -174,52 +160,24 @@ const sb = (CFG.url && CFG.key && window.supabase) ? supabase.createClient(CFG.u
 function readCache(k) { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch { return []; } }
 let data = readCache(KEY);      // кэш для мгновенного показа; источник правды — Supabase
 let judges = readCache(JKEY);
-let session = null;
-let netError = false;
 let state = {dog:null, view:null, sel:null};
 
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
 function saveJudges() { localStorage.setItem(JKEY, JSON.stringify(judges)); }
 
-// --- Supabase: чтение, вход ---
+// --- Supabase: чтение (без входа; если сети нет — остаётся кэш) ---
 async function pull() {
   const [p, j] = await Promise.all([
     sb.from('performances').select('*').order('date', {ascending:false}),
     sb.from('judges').select('name')
   ]);
-  if (p.error || j.error) { netError = true; renderAuth(); return; }
-  netError = false;
+  if (p.error || j.error) return;
   data = p.data.map(r=>({uid:r.id, dog:r.dog, class:r.class, date:r.date, scores:r.scores}));
   judges = j.data.map(r=>r.name);
   save(); saveJudges();
   render();
 }
 
-function renderAuth() {
-  document.body.classList.toggle('admin', !!session);
-  const bar = document.getElementById('authbar');
-  if (!sb) { bar.textContent = 'Сервер не настроен — данные сохраняются только в этом браузере'; return; }
-  bar.innerHTML = session
-    ? `Вы вошли: ${esc(session.user.email)} <button class="btn" id="logout">Выйти</button>`
-    : '<button class="btn" id="loginBtn">Войти для редактирования</button>';
-  if (netError) bar.textContent += ' · нет связи, показаны сохранённые данные';
-}
-
-document.getElementById('authbar').addEventListener('click', async e => {
-  if (e.target.id === 'loginBtn') { document.getElementById('login').style.display = 'block'; document.getElementById('l-email').focus(); }
-  if (e.target.id === 'logout') { await sb.auth.signOut(); document.getElementById('login').style.display = 'none'; }
-});
-
-document.getElementById('l-go').addEventListener('click', async () => {
-  const msg = document.getElementById('l-msg'); msg.textContent = '';
-  const { error } = await sb.auth.signInWithPassword({
-    email: document.getElementById('l-email').value.trim(),
-    password: document.getElementById('l-pass').value
-  });
-  if (error) { msg.textContent = 'Неверный email или пароль'; return; }
-  document.getElementById('l-pass').value = '';
-  document.getElementById('login').style.display = 'none';
-});
 // все известные судьи: пресеты + встречавшиеся в данных
 function allJudgeNames() {
   const set = new Set(judges);
@@ -342,7 +300,7 @@ function viewJudge() {
     const mine = all.filter(s=>s.judge===state.sel.judge).sort((a,b)=>b.date.localeCompare(a.date));
     return `<h3>${esc(state.sel.judge)}</h3>
       <p class="avg">Средний балл: <b>${fmt(avg(mine.map(s=>s.score)))}</b></p>
-      <ul class="judge-list">` + mine.map(s=>`<li><span>${fmtDate(s.date)} — ${esc(s.class)}: <b>${fmt(s.score)}</b></span> <button class="del admin-only" data-del="${s.uid}">удалить результат</button></li>`).join('') +
+      <ul class="judge-list">` + mine.map(s=>`<li><span>${fmtDate(s.date)} — ${esc(s.class)}: <b>${fmt(s.score)}</b></span> <button class="del" data-del="${s.uid}">удалить результат</button></li>`).join('') +
       `</ul>${back('к судьям')}`;
   }
   const judges = [...new Set(all.map(s=>s.judge))];
@@ -360,7 +318,7 @@ function resultCard(p, backLabel) {
     <ul class="judge-list">` +
     p.scores.map(s=>`<li>${esc(s.judge)} — <b>${fmt(s.score)}</b></li>`).join('') +
     `</ul>
-    <button class="del admin-only" data-del="${p.uid}">🗑 удалить результат</button>
+    <button class="del" data-del="${p.uid}">🗑 удалить результат</button>
     ${back(backLabel)}`;
 }
 
@@ -386,7 +344,7 @@ function render() {
     app.innerHTML = `<h2>${state.dog}</h2><div class="column">` +
       `<button class="capsule" data-view="date">Дата</button>` +
       `<button class="capsule" data-view="class">Класс</button>` +
-      `<div class="row"><button class="capsule" data-view="judge">Судья</button><button class="plus admin-only" data-jpanel="1" title="список судей">+</button></div></div>`;
+      `<div class="row"><button class="capsule" data-view="judge">Судья</button><button class="plus" data-jpanel="1" title="список судей">+</button></div></div>`;
     return;
   }
   app.innerHTML = state.view==='date' ? viewDate()
@@ -494,11 +452,7 @@ console.assert(fmtDate('2025-12-12') === '12.12.25', 'fmtDate broken');
 console.assert(perfTotal({scores:[{score:20},{score:30}]}) === 25, 'perfTotal broken');
 
 render();
-renderAuth();
-if (sb) {
-  sb.auth.onAuthStateChange((_e, s) => { session = s; renderAuth(); render(); });
-  pull();
-}
+if (sb) pull();
 </script>
 </body>
 </html>
