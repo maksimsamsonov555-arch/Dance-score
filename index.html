@@ -133,8 +133,7 @@ li { margin: 0; }
   <label>Собака</label>
   <select id="f-dog"></select>
   <label>Класс</label>
-  <input id="f-class" list="classList" placeholder="напр. Прогресс">
-  <datalist id="classList"></datalist>
+  <select id="f-class"></select>
   <label>Дата</label>
   <input id="f-date" type="date">
   <label>Судьи (оценка каждого судьи — от 0 до 30)</label>
@@ -151,6 +150,7 @@ li { margin: 0; }
 <script src="config.js"></script>
 <script>
 const DOGS = ['Гарольд', 'Компот', 'Бинго'];
+const CLASSES = ['Дети','Бэби','Развлекательный','Сеньоры','Ветераны','Начальная школа','Открытый фристайл','Открытый НТМ','Дебют фристайл','Дебют НТМ','Прогресс фристайл','Прогресс НТМ','Мастер фристайл','Мастер НТМ','Новички','Открытый фристайл Профи','Открытый НТМ Профи'];
 const KEY = 'dd_data_v1';
 const JKEY = 'dd_judges_v1';
 const MAX_TOTAL = 30; // максимальная оценка одного судьи
@@ -398,9 +398,9 @@ function openForm(pref={}) {
   document.getElementById('f-msg').textContent = '';
   document.getElementById('f-dog').innerHTML = DOGS.map(d=>`<option>${d}</option>`).join('');
   document.getElementById('f-dog').value = state.dog || DOGS[0];
-  document.getElementById('classList').innerHTML =
-    [...new Set(data.map(p=>p.class))].map(c=>`<option value="${esc(c)}">`).join('');
-  document.getElementById('f-class').value = pref.cls || '';
+  const classSel = document.getElementById('f-class');
+  classSel.innerHTML = '<option value="">— выбери класс —</option>' + CLASSES.map(c=>`<option>${c}</option>`).join('');
+  classSel.value = CLASSES.includes(pref.cls) ? pref.cls : '';
   document.getElementById('f-date').value = pref.date || '';
   const jbox = document.getElementById('f-judges');
   jbox.innerHTML = '';
